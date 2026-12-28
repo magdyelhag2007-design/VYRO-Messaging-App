@@ -1,0 +1,571 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account with RBAC role, blue-badge verification flag, accountStatus, terms acceptance, and preferences (owner-only read).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "email": { "type": "string", "format": "email", "description": "User email from verified auth provider (private)." },
+        "displayName": { "type": "string", "description": "Display name shown to other users." },
+        "username": { "type": "string", "description": "Unique lowercase username without @ prefix." },
+        "bio": { "type": "string", "description": "Short user bio/about text." },
+        "avatarColor": { "type": "string", "description": "Hex color token for monogram avatar." },
+        "photoUrl": { "type": "string", "description": "Optional remote profile photo URL." },
+        "photoDataUrl": { "type": "string", "description": "Optional compact Base64 JPEG data URL (<= 60KB) for persistent profile photo without Storage." },
+        "role": { "type": "string", "enum": ["USER", "OWNER"], "description": "Immutable RBAC role; OWNER reserved strictly for server-verified magdyelhajj@gmail.com." },
+        "verified": { "type": "boolean", "description": "Blue checkmark verification flag; immutable by normal users (managed by OWNER in Phase 8)." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "DISABLED", "BANNED"], "description": "Account status; immutable by normal users." },
+        "statusReason": { "type": "string", "description": "Optional reason recorded by OWNER when disabling/banning an account." },
+        "statusUpdatedAt": { "type": "string", "format": "date-time" },
+        "statusUpdatedByUid": { "type": "string" },
+        "termsAccepted": { "type": "boolean", "description": "Whether user accepted Terms & Privacy Policy." },
+        "termsAcceptedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of Terms acceptance." },
+        "usernameChangedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last username update." },
+        "friendRequestPrivacy": { "type": "string", "enum": ["EVERYONE", "NO_ONE"] },
+        "onlineVisibility": { "type": "string", "enum": ["EVERYONE", "FRIENDS", "NOBODY"] },
+        "photoVisibility": { "type": "string", "enum": ["EVERYONE", "FRIENDS", "NOBODY"] },
+        "bioVisibility": { "type": "string", "enum": ["EVERYONE", "FRIENDS", "NOBODY"] },
+        "groupAddPrivacy": { "type": "string", "enum": ["EVERYONE", "FRIENDS", "NOBODY"] },
+        "showTypingIndicator": { "type": "boolean" },
+        "readReceiptsEnabled": { "type": "boolean" },
+        "appLanguage": { "type": "string", "enum": ["ar", "en"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "displayName", "username", "bio", "avatarColor", "role", "verified", "accountStatus", "termsAccepted", "friendRequestPrivacy", "onlineVisibility", "appLanguage", "themeMode", "createdAt", "updatedAt"]
+    },
+    "SystemRole": {
+      "title": "SystemRole",
+      "description": "Server-protected role registry prepared for Phase 8 Owner panel.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER"] },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "email", "createdAt"]
+    },
+    "UsernameEntry": {
+      "title": "UsernameEntry",
+      "description": "Unique @username registry document enabling atomic uniqueness enforcement and exact discovery without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "photoDataUrl": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "friendRequestPrivacy": { "type": "string", "enum": ["EVERYONE", "NO_ONE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "displayName", "bio", "avatarColor", "verified", "friendRequestPrivacy", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Zero-PII public profile keyed by UID with blue-badge verification flag.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "photoDataUrl": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "friendRequestPrivacy": { "type": "string", "enum": ["EVERYONE", "NO_ONE"] },
+        "online": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "displayName", "bio", "avatarColor", "verified", "friendRequestPrivacy", "online", "createdAt", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request between two users with canonical ID fromUid_toUid.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "fromUsername": { "type": "string" },
+        "fromDisplayName": { "type": "string" },
+        "fromAvatarColor": { "type": "string" },
+        "toUsername": { "type": "string" },
+        "toDisplayName": { "type": "string" },
+        "toAvatarColor": { "type": "string" },
+        "participants": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "fromUsername", "fromDisplayName", "fromAvatarColor", "toUsername", "toDisplayName", "toAvatarColor", "participants", "status", "createdAt", "updatedAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Accepted friend entry nested under /users/{userId}/friends/{friendUid}.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "photoDataUrl": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "username", "displayName", "bio", "avatarColor", "conversationId", "createdAt", "updatedAt"]
+    },
+    "VyroNotification": {
+      "title": "VyroNotification",
+      "description": "In-app notification nested under /users/{userId}/notifications/{notificationId} with canonical IDs to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["FRIEND_REQUEST", "FRIEND_ACCEPTED", "FRIEND_REJECTED", "NEW_MESSAGE", "GROUP_MENTION", "INCOMING_CALL", "MISSED_CALL", "CALL_ENDED", "ADMIN_NOTICE"] },
+        "actorUid": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "actorDisplayName": { "type": "string" },
+        "actorAvatarColor": { "type": "string" },
+        "requestId": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "preview": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "actorUid", "actorUsername", "actorDisplayName", "actorAvatarColor", "requestId", "read", "createdAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Blocked user entry nested under /users/{userId}/blocked/{blockedUid}.",
+      "type": "object",
+      "properties": {
+        "blockedUid": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockedUid", "username", "displayName", "avatarColor", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Immutable user report record.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reportedUsername": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reportedUsername", "reason", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct 1-to-1 conversation between two friends with per-user pin/archive/mute/clear maps, typing timestamps, and pinned message metadata.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantUsernames": { "type": "object" },
+        "participantColors": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "FILE", "VOICE"] },
+        "lastMessageSenderUid": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "unreadCounts": { "type": "object" },
+        "pinnedBy": { "type": "object" },
+        "archivedBy": { "type": "object" },
+        "mutedBy": { "type": "object" },
+        "clearedAt": { "type": "object" },
+        "typingBy": { "type": "object" },
+        "pinnedMessageId": { "type": "string" },
+        "pinnedMessageText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "participantNames", "participantUsernames", "participantColors", "lastMessageText", "lastMessageType", "lastMessageSenderUid", "lastMessageAt", "unreadCounts", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Message inside a conversation with denormalized participantUids, delivery/read timestamps, reply, edit, delete, pin, forward, and reactions.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "type": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "FILE", "VOICE"] },
+        "text": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "mediaSizeLabel": { "type": "string" },
+        "voiceDurationSec": { "type": "integer" },
+        "mediaId": { "type": "string" },
+        "mediaMimeType": { "type": "string" },
+        "mediaSizeBytes": { "type": "integer" },
+        "mediaDurationSec": { "type": "integer" },
+        "mediaThumbnailDataUrl": { "type": "string", "description": "Tiny JPEG preview thumbnail only (<= 30KB); never full images/videos/files." },
+        "mediaUploadStatus": { "type": "string", "enum": ["LOCAL_ONLY", "PENDING_CLOUD", "UPLOADING", "UPLOADED", "FAILED"] },
+        "mediaStorageProvider": { "type": "string", "enum": ["UNCONFIGURED", "FIREBASE_STORAGE", "SUPABASE_STORAGE", "CLOUDFLARE_R2"] },
+        "delivered": { "type": "boolean" },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "read": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "replyToMessageId": { "type": "string" },
+        "replyToSenderUid": { "type": "string" },
+        "replyToText": { "type": "string" },
+        "edited": { "type": "boolean" },
+        "editedAt": { "type": "string", "format": "date-time" },
+        "deletedForEveryone": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "deletedForUids": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "forwarded": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "participantUids", "type", "text", "read", "createdAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Separated media metadata document under /conversations/{conversationId}/media_items/{mediaId}. Stores zero large binary payloads — references external free-tier storage once configured.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "mediaType": { "type": "string", "enum": ["IMAGE", "VIDEO", "FILE", "VOICE"] },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "sha256Hash": { "type": "string" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "thumbnailDataUrl": { "type": "string" },
+        "storageProvider": { "type": "string", "enum": ["UNCONFIGURED", "FIREBASE_STORAGE", "SUPABASE_STORAGE", "CLOUDFLARE_R2"] },
+        "storagePath": { "type": "string" },
+        "uploadStatus": { "type": "string", "enum": ["LOCAL_ONLY", "PENDING_CLOUD", "UPLOADING", "UPLOADED", "FAILED"] },
+        "refCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "conversationId", "participantUids", "mediaType", "fileName", "mimeType", "sizeBytes", "sha256Hash", "storageProvider", "uploadStatus", "refCount", "createdAt", "updatedAt"]
+    },
+    "GroupChat": {
+      "title": "GroupChat",
+      "description": "Group conversation with CREATOR/ADMIN/MEMBER RBAC, permissions, invite code, per-user preference maps, and pinned message metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "photoDataUrl": { "type": "string", "description": "Optional compact Base64 JPEG group icon (<= 60KB)." },
+        "creatorUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "memberNames": { "type": "object" },
+        "memberUsernames": { "type": "object" },
+        "memberColors": { "type": "object" },
+        "onlyAdminsEditInfo": { "type": "boolean" },
+        "onlyAdminsSendMessages": { "type": "boolean" },
+        "inviteCode": { "type": "string" },
+        "inviteEnabled": { "type": "boolean" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageType": { "type": "string", "enum": ["TEXT", "SYSTEM", "IMAGE", "VIDEO", "FILE", "VOICE"] },
+        "lastMessageSenderUid": { "type": "string" },
+        "lastMessageSenderName": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "unreadCounts": { "type": "object" },
+        "pinnedBy": { "type": "object" },
+        "archivedBy": { "type": "object" },
+        "mutedBy": { "type": "object" },
+        "clearedAt": { "type": "object" },
+        "pinnedMessageId": { "type": "string" },
+        "pinnedMessageText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "avatarColor", "creatorUid", "memberUids", "adminUids", "memberNames", "memberUsernames", "memberColors", "onlyAdminsEditInfo", "onlyAdminsSendMessages", "inviteEnabled", "lastMessageText", "lastMessageType", "lastMessageSenderUid", "lastMessageAt", "unreadCounts", "createdAt", "updatedAt"]
+    },
+    "GroupMessage": {
+      "title": "GroupMessage",
+      "description": "Message inside a group chat supporting TEXT and SYSTEM events, replies, mentions, delivery/read member lists, reactions, edit, delete, pin, and forward.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderUsername": { "type": "string" },
+        "senderAvatarColor": { "type": "string" },
+        "type": { "type": "string", "enum": ["TEXT", "SYSTEM"] },
+        "systemEvent": { "type": "string" },
+        "text": { "type": "string" },
+        "replyToMessageId": { "type": "string" },
+        "replyToSenderName": { "type": "string" },
+        "replyToText": { "type": "string" },
+        "mentionedUids": { "type": "array" },
+        "deliveredByUids": { "type": "array" },
+        "readByUids": { "type": "array" },
+        "edited": { "type": "boolean" },
+        "editedAt": { "type": "string", "format": "date-time" },
+        "deletedForEveryone": { "type": "boolean" },
+        "deletedAt": { "type": "string", "format": "date-time" },
+        "deletedForUids": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "forwarded": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderUsername", "senderAvatarColor", "type", "text", "createdAt"]
+    },
+    "GroupInvite": {
+      "title": "GroupInvite",
+      "description": "Active invite code lookup document enabling safe join-by-code without listing private groups.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "groupAvatarColor": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteCode", "groupId", "groupName", "groupAvatarColor", "createdByUid", "active", "createdAt", "updatedAt"]
+    },
+    "StatusPost": {
+      "title": "StatusPost",
+      "description": "Friend-scoped 24h status update with text styling and privacy controls.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerUsername": { "type": "string" },
+        "ownerDisplayName": { "type": "string" },
+        "ownerAvatarColor": { "type": "string" },
+        "caption": { "type": "string" },
+        "backgroundColor": { "type": "string" },
+        "gradientEndColor": { "type": "string" },
+        "fontStyle": { "type": "string", "enum": ["DEFAULT", "BOLD", "SERIF", "MONO", "ITALIC"] },
+        "privacyMode": { "type": "string", "enum": ["CONTACTS", "CONTACTS_EXCEPT", "ONLY_SHARE_WITH"] },
+        "mediaKind": { "type": "string", "enum": ["TEXT"] },
+        "visibleToUids": { "type": "array" },
+        "viewerUids": { "type": "array" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ownerUsername", "ownerDisplayName", "ownerAvatarColor", "caption", "backgroundColor", "visibleToUids", "viewerUids", "createdAt"]
+    },
+    "StatusViewer": {
+      "title": "StatusViewer",
+      "description": "Owner-private viewer detail record under /statuses/{statusId}/viewers/{viewerUid}.",
+      "type": "object",
+      "properties": {
+        "viewerUid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "viewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["viewerUid", "displayName", "username", "avatarColor", "viewedAt"]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Voice/Video call log entry between friends.",
+      "type": "object",
+      "properties": {
+        "callerUid": { "type": "string" },
+        "calleeUid": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "callerDisplayName": { "type": "string" },
+        "callerUsername": { "type": "string" },
+        "callerAvatarColor": { "type": "string" },
+        "peerDisplayName": { "type": "string" },
+        "peerUsername": { "type": "string" },
+        "peerAvatarColor": { "type": "string" },
+        "type": { "type": "string", "enum": ["VOICE", "VIDEO"] },
+        "status": { "type": "string", "enum": ["OUTGOING", "COMPLETED", "MISSED"] },
+        "durationSec": { "type": "integer" },
+        "state": { "type": "string", "enum": ["RINGING", "ACCEPTED", "CONNECTING", "CONNECTED", "REJECTED", "ENDED", "MISSED", "FAILED"] },
+        "offerSdp": { "type": "string" },
+        "answerSdp": { "type": "string" },
+        "endedByUid": { "type": "string" },
+        "mediaError": { "type": "string" },
+        "hasVideo": { "type": "boolean" },
+        "answeredAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["callerUid", "calleeUid", "participantUids", "callerDisplayName", "callerUsername", "callerAvatarColor", "peerDisplayName", "peerUsername", "peerAvatarColor", "type", "status", "durationSec", "createdAt"]
+    },
+    "IceCandidate": {
+      "title": "IceCandidate",
+      "description": "Immutable WebRTC ICE candidate exchanged strictly between call participants under /calls/{callId}/candidates/{candidateId}.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "role": { "type": "string", "enum": ["offer", "answer"] },
+        "sdpMid": { "type": "string" },
+        "sdpMLineIndex": { "type": "integer" },
+        "candidate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "role", "sdpMid", "sdpMLineIndex", "candidate", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable append-only administrative activity log readable/creatable strictly by verified OWNER.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string", "enum": ["VERIFY_USER", "UNVERIFY_USER", "DISABLE_USER", "ENABLE_USER", "BAN_USER", "UNBAN_USER", "ADMIN_NOTICE", "ROLE_CHECK"] },
+        "targetUid": { "type": "string" },
+        "targetUsername": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetUid", "targetUsername", "reason", "createdAt"]
+    },
+    "AdminErrorLog": {
+      "title": "AdminErrorLog",
+      "description": "Sanitized technical error log with zero PII, secrets, or message contents.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "category": { "type": "string" },
+        "message": { "type": "string" },
+        "screen": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "category", "message", "screen", "createdAt"]
+    },
+    "GroupStats": {
+      "title": "GroupStats",
+      "description": "Privacy-safe group count metadata readable only by OWNER (zero message text or member identities).",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "memberCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "memberCount", "createdAt"]
+    },
+    "ConversationStats": {
+      "title": "ConversationStats",
+      "description": "Privacy-safe conversation count metadata readable only by OWNER (zero message text or participant identities).",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account and preferences (owner-only)."
+    },
+    "/system_roles/{userId}": {
+      "schema": { "$ref": "#/entities/SystemRole" },
+      "description": "Protected OWNER role binding verified strictly by server auth token."
+    },
+    "/usernames/{username}": {
+      "schema": { "$ref": "#/entities/UsernameEntry" },
+      "description": "Unique lowercase username registry for atomic reservation and discovery."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Zero-PII public profile keyed by UID."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests keyed deterministically by fromUid_toUid."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Accepted friends subcollection."
+    },
+    "/users/{userId}/blocked/{blockedUid}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Owner-only blocked users subcollection."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/VyroNotification" },
+      "description": "Owner-only friend-system notifications with canonical IDs."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Immutable user reports."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Direct friend conversations keyed by sorted UID pair."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages with denormalized participantUids."
+    },
+    "/conversations/{conversationId}/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Separated media metadata scoped to conversation participants with refCount delete protection."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupChat" },
+      "description": "Group chats with CREATOR/ADMIN/MEMBER RBAC."
+    },
+    "/groups/{groupId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/GroupMessage" },
+      "description": "Group messages synced in real time among members."
+    },
+    "/group_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/GroupInvite" },
+      "description": "Lookup-by-code invite records with no list enumeration."
+    },
+    "/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusPost" },
+      "description": "Friend-visible 24h status updates."
+    },
+    "/statuses/{statusId}/viewers/{viewerUid}": {
+      "schema": { "$ref": "#/entities/StatusViewer" },
+      "description": "Owner-only viewer details for a status update."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "Call history and WebRTC signaling session between mutually unblocked friends."
+    },
+    "/calls/{callId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/IceCandidate" },
+      "description": "Participant-only WebRTC ICE candidates for P2P negotiation."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable OWNER-only audit log for moderation, verification, and admin notices."
+    },
+    "/admin_error_logs/{errorId}": {
+      "schema": { "$ref": "#/entities/AdminErrorLog" },
+      "description": "Sanitized technical error logs readable exclusively by OWNER."
+    },
+    "/group_stats/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupStats" },
+      "description": "Privacy-safe group count metadata readable only by OWNER."
+    },
+    "/conversation_stats/{conversationId}": {
+      "schema": { "$ref": "#/entities/ConversationStats" },
+      "description": "Privacy-safe conversation count metadata readable only by OWNER."
+    }
+  }
+}

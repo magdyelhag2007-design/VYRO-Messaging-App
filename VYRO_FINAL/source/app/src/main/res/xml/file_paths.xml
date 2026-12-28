@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Scoped cache path for safely sharing downloaded documents via FileProvider (zero auto-run, zero broad permissions) -->
+    <cache-path name="vyro_media_cache" path="vyro_media_cache/" />
+    <cache-path name="vyro_voice_cache" path="vyro_voice_cache/" />
+</paths>

@@ -1,0 +1,6 @@
+{
+  "name": "VYRO",
+  "description": "Independent instant messaging app with unique @username discovery, friend requests, real-time chats, statuses, calls, and Arabic/English RTL support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

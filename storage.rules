@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// =============================================================================
+// VYRO — Phase 5 Ready-to-Deploy Firebase Cloud Storage Security Rules
+// =============================================================================
+// STATUS: NOT DEPLOYED.
+// REASON: Firebase Cloud Storage (.firebasestorage.app) requires upgrading the
+// Firebase project to the Blaze (pay-as-you-go) plan with a billing account.
+// Even though the Always Free tier covers 5 GB storage & 100 GB egress/month
+// ONLY in us-central1, us-west1, or us-east1, this project strictly prohibits
+// enabling Blaze or paid services without explicit owner approval.
+//
+// Activate and deploy ONLY after the owner approves Blaze + sets the bucket
+// region to us-central1, us-west1, or us-east1.
+// =============================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Global default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isConversationParticipant(conversationId) {
+      return isSignedIn() &&
+             firestore.exists(/databases/ai-studio-android-vyro-67c488d2-9f96-4e06-be9b-cbcebd9c335d/documents/conversations/$(conversationId)) &&
+             request.auth.uid in firestore.get(/databases/ai-studio-android-vyro-67c488d2-9f96-4e06-be9b-cbcebd9c335d/documents/conversations/$(conversationId)).data.participantUids;
+    }
+
+    function isAllowedImage() {
+      return request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)') &&
+             request.resource.size > 0 &&
+             request.resource.size <= 5 * 1024 * 1024; // 5 MB cap
+    }
+
+    function isAllowedVideo() {
+      return request.resource.contentType.matches('video/(mp4|3gpp|webm|quicktime)') &&
+             request.resource.size > 0 &&
+             request.resource.size <= 15 * 1024 * 1024; // 15 MB cap
+    }
+
+    function isAllowedVoice() {
+      return request.resource.contentType.matches('audio/(mp4|m4a|aac|mpeg|ogg|webm|3gpp|x-m4a)') &&
+             request.resource.size > 0 &&
+             request.resource.size <= 3 * 1024 * 1024; // 3 MB cap
+    }
+
+    function isAllowedDocument() {
+      return (
+        request.resource.contentType in [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'text/csv',
+          'application/rtf',
+          'application/zip',
+          'application/x-zip-compressed',
+          'application/vnd.oasis.opendocument.text'
+        ]
+      ) &&
+      request.resource.size > 0 &&
+      request.resource.size <= 10 * 1024 * 1024; // 10 MB cap
+    }
+
+    // Strict per-conversation, per-media scoped path (NO public links)
+    match /vyro_media/{conversationId}/{mediaId}/{fileName} {
+      allow read: if isConversationParticipant(conversationId);
+
+      allow create: if isConversationParticipant(conversationId) &&
+                       request.resource.metadata['ownerUid'] == request.auth.uid &&
+                       request.resource.metadata['conversationId'] == conversationId &&
+                       request.resource.metadata['mediaId'] == mediaId &&
+                       (isAllowedImage() || isAllowedVideo() || isAllowedVoice() || isAllowedDocument());
+
+      // Immutable binary blobs: prevent silent overwrite
+      allow update: if false;
+
+      // Only the uploader may delete, and only when Firestore refCount <= 1
+      allow delete: if isConversationParticipant(conversationId) &&
+                       resource.metadata['ownerUid'] == request.auth.uid &&
+                       (
+                         !firestore.exists(/databases/ai-studio-android-vyro-67c488d2-9f96-4e06-be9b-cbcebd9c335d/documents/conversations/$(conversationId)/media_items/$(mediaId)) ||
+                         firestore.get(/databases/ai-studio-android-vyro-67c488d2-9f96-4e06-be9b-cbcebd9c335d/documents/conversations/$(conversationId)/media_items/$(mediaId)).data.refCount <= 1
+                       );
+    }
+  }
+}

@@ -1,0 +1,48 @@
+VYRO — BUILD REPORT (Fresh Full Rebuild Verification)
+======================================================
+Rebuild Command: ./gradlew :app:assembleDebug --rerun-tasks --console=plain
+Tasks Executed: 39 actionable tasks: 39 executed (BUILD SUCCESSFUL in 1m 17s)
+Build Timestamp (UTC): 2026-12-28 12:18:54.823115539 +0000
+APK Copy Path: /app/applet/VYRO.apk
+Package APK Path: /app/applet/VYRO_FINAL/VYRO.apk
+Size: 73407399 bytes (~70.01 MiB)
+SHA-256: a679337b610a931b780fa439f1b8891a0c1333eed3a59f034abf66a071f0fb19
+Build Type: DEBUG (release keystore / env vars unavailable; no random key created)
+
+Metadata (aapt2 dump badging 37.0.0)
+------------------------------------
+App Label: VYRO
+Package Name: com.aistudio.vyro.kxmzqr
+Version Name: 1.0
+Version Code: 1
+Min SDK: 24 (supports Android 10 / API 29 and newer)
+Target SDK: 37
+Compile SDK: 37
+Native ABIs: arm64-v8a, armeabi-v7a, x86, x86_64
+Icon: res/mipmap-anydpi-v26/ic_launcher.xml + PNGs (mdpi..xxxhdpi) + ic_vyro_icon_fg.png + img_vyro_icon.jpg
+DEX Count: 12 (classes.dex .. classes12.dex)
+
+Firebase Strings Verified Inside APK resources.arsc
+---------------------------------------------------
+Database ID: ai-studio-android-vyro-67c488d2-9f96-4e06-be9b-cbcebd9c335d
+Project Storage Ref: gen-lang-client-0018254762.firebasestorage.app
+
+Signature (apksigner verify --verbose --print-certs)
+----------------------------------------------------
+Result: Verifies
+APK Signature Scheme v2: true (v1: false, v3: false)
+Signer DN: CN=Android Debug, O=Android, C=US
+Key: RSA 2048-bit (existing debug.keystore preserved)
+Certificate SHA-256: 588007dd4828f545f7ae330705399626f702e5954d3c28b85ac0d0fd20b51b08
+
+16 KB Alignment Verification
+----------------------------
+zipalign -c -P 16 -v 4 VYRO.apk: Verification successful
+ELF PT_LOAD check (12 total .so files):
+  64-bit arm64-v8a/libjingle_peerconnection_so.so    min_align=16384 (uncompressed) [OK]
+  64-bit x86_64/libjingle_peerconnection_so.so       min_align=16384 (uncompressed) [OK]
+  64-bit arm64-v8a/libandroidx.graphics.path.so      min_align=16384 (uncompressed) [OK]
+  64-bit x86_64/libandroidx.graphics.path.so         min_align=16384 (uncompressed) [OK]
+  64-bit arm64-v8a/libdatastore_shared_counter.so    min_align=16384 (uncompressed) [OK]
+  64-bit x86_64/libdatastore_shared_counter.so       min_align=16384 (uncompressed) [OK]
+  64-bit libs failing >=16KB PT_LOAD alignment: 0

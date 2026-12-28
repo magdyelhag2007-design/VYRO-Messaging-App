@@ -1,0 +1,21 @@
+VYRO — TEST REPORT (Fresh Verification)
+========================================
+Passed in This Container:
+- Full Clean Rebuild (:app:assembleDebug --rerun-tasks): 39/39 executed, BUILD SUCCESSFUL (0 errors)
+- Kotlin Compilation (:app:compileDebugKotlin): BUILD SUCCESSFUL (0 errors, 0 warnings)
+- JVM Unit Tests (VyroValidationTest): 9/9 passed (0 failed, 0 skipped)
+- Firestore Emulator Tests (firestore.test.js): 25/25 passed (0 failed, 0 x 1000-expression errors)
+- APK ZIP Integrity (unzip -t VYRO.apk): No errors detected
+- APK Signature Verification (apksigner verify): Verifies (v2=true, CN=Android Debug)
+- APK 16 KB Alignment (zipalign -c -P 16 + ELF PT_LOAD): Verification successful (0 failing 64-bit libs)
+
+NOT Executed / Unavailable in This Container:
+- Device/Emulator APK Installation & Launch Test: NOT EXECUTED (no Android Emulator or connected device; ADB commands forbidden/unavailable in cloud container).
+- Real 2-Device End-to-End Testing (WebRTC calls, notifications, live sync): NOT EXECUTED (0 physical 2-device tests run).
+- Programmatic Firebase Billing/DB Edition Check: BLOCKED (HTTP 403 on firebase firestore:databases:list). Verify manually in Firebase / Google Cloud Console that plan is Spark and DB edition is Standard.
+
+Known Limitations:
+- Build is Debug APK (signed with debug.keystore), not a Play Store Release build.
+- Cloud media upload (Firebase Storage) paused since Phase 5 (requires Blaze).
+- Terminated-app background push (FCM) inactive (requires backend server).
+- No TURN server configured (free Google STUN only).
