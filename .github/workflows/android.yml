@@ -1,63 +1,101 @@
-name: Build VYRO APK
+name: Build VYRO Android APK
 
 on:
-workflow_dispatch:
-push:
-branches:
-- main
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 permissions:
-contents: read
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-build:
-runs-on: ubuntu-24.04
-timeout-minutes: 45
+  build-apk:
+    name: Build Debug APK (API 37 / Java 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  - name: Setup Java 21
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '21'
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-  - name: Verify Android SDK
-    run: |
-      echo "ANDROID_HOME=$ANDROID_HOME"
-      test -d "$ANDROID_HOME/platforms/android-37.0"
-      test -d "$ANDROID_HOME/build-tools/37.0.0"
-      ls "$ANDROID_HOME/platforms"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Prepare debug keystore
-    run: |
-      keytool -genkeypair \
-        -keystore debug.keystore \
-        -storepass android \
-        -alias androiddebugkey \
-        -keypass android \
-        -dname "CN=Android Debug,O=Android,C=US" \
-        -keyalg RSA \
-        -keysize 2048 \
-        -validity 10000
+      - name: Install Android SDK Platform 37.0 and Build-Tools 37.0.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0"
 
-  - name: Build APK
-    run: |
-      chmod +x gradlew
-      ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-  - name: Verify APK
-    run: |
-      test -f app/build/outputs/apk/debug/app-debug.apk
-      sha256sum app/build/outputs/apk/debug/app-debug.apk
-      ls -lh app/build/outputs/apk/debug/app-debug.apk
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: VYRO-Android-APK
-      path: app/build/outputs/apk/debug/app-debug.apk
-      if-no-files-found: error
-      retention-days: 30
+      - name: Restore or create debug.keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "debug.keystore.base64" ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored debug.keystore from debug.keystore.base64 ($(wc -c < debug.keystore) bytes)."
+          elif [ ! -f "debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated fallback debug.keystore."
+          else
+            echo "Using existing debug.keystore."
+          fi
+
+      - name: Build Debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Package and verify VYRO.apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "ERROR: APK not found at $APK_SRC" >&2
+            exit 1
+          fi
+          cp "$APK_SRC" VYRO.apk
+          sha256sum VYRO.apk > SHA256.txt
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          "$SDK_DIR/build-tools/37.0.0/apksigner" verify --verbose VYRO.apk
+          ls -lh VYRO.apk SHA256.txt
+          cat SHA256.txt
+
+      - name: Upload VYRO APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VYRO-APK
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            VYRO.apk
+            SHA256.txt
