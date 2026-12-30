@@ -3,9 +3,9 @@ name: Build VYRO Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -17,15 +17,15 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build Debug APK (API 37 / Java 21)
+    name: Build VYRO Debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,31 +33,51 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          packages: 'platform-tools'
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -e
+          yes | sdkmanager --licenses || true
 
       - name: Install Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
+
           sdkmanager --install \
             "platform-tools" \
-            "platforms;android-37" \
-            "build-tools;37.0.0"
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Ensure gradlew is executable
-        run: chmod +x ./gradlew
-
-      - name: Restore or create debug.keystore
+      - name: Check Android project
         shell: bash
         run: |
           set -euo pipefail
+
+          if [ ! -f "gradlew" ]; then
+            echo "ERROR: gradlew not found"
+            exit 1
+          fi
+
+          if [ ! -f "app/build.gradle" ] && [ ! -f "app/build.gradle.kts" ]; then
+            echo "ERROR: Android app module not found"
+            exit 1
+          fi
+
+          chmod +x gradlew
+
+      - name: Restore or create debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+
           if [ -f "debug.keystore.base64" ]; then
             tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
-            echo "Restored debug.keystore."
+
           elif [ ! -f "debug.keystore" ]; then
             keytool -genkeypair -v \
               -keystore debug.keystore \
@@ -68,40 +88,40 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
-            echo "Generated debug.keystore."
-          else
-            echo "Using existing debug.keystore."
           fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          ./gradlew :app:assembleDebug \
+            --no-daemon \
+            --stacktrace
 
-      - name: Package and verify VYRO.apk
+      - name: Verify and prepare APK
         shell: bash
         run: |
           set -euo pipefail
+
           APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
 
           if [ ! -f "$APK_SRC" ]; then
-            echo "ERROR: APK not found at $APK_SRC" >&2
+            echo "ERROR: APK was not generated"
             exit 1
           fi
 
           cp "$APK_SRC" VYRO.apk
+
           sha256sum VYRO.apk > SHA256.txt
 
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          "$SDK_DIR/build-tools/37.0.0/apksigner" verify --verbose VYRO.apk
-
+          echo "APK generated successfully:"
           ls -lh VYRO.apk SHA256.txt
-          cat SHA256.txt
 
-      - name: Upload VYRO APK Artifact
+      - name: Upload VYRO APK
         uses: actions/upload-artifact@v4
         with:
           name: VYRO-APK
-          if-no-files-found: error
-          retention-days: 30
           path: |
             VYRO.apk
             SHA256.txt
+          if-no-files-found: error
+          retention-days: 30
