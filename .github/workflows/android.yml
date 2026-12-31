@@ -45,7 +45,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           sdkmanager --install "platform-tools"
           sdkmanager --install "platforms;android-35"
           sdkmanager --install "build-tools;35.0.0"
@@ -54,13 +53,33 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Check Android project
-        shell: bash
         run: |
           set -euo pipefail
           test -f gradlew
           test -f app/build.gradle.kts -o -f app/build.gradle
           test -f app/google-services.json
           chmod +x ./gradlew
+
+      - name: Create debug keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair \
+              -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          test -f debug.keystore
+          echo "Debug keystore is ready."
 
       - name: Build VYRO APK
         run: |
@@ -75,10 +94,7 @@ jobs:
 
           APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
 
-          if [ ! -f "$APK_SRC" ]; then
-            echo "ERROR: APK was not generated"
-            exit 1
-          fi
+          test -f "$APK_SRC"
 
           cp "$APK_SRC" VYRO.apk
 
@@ -87,9 +103,7 @@ jobs:
 
           sha256sum VYRO.apk > SHA256.txt
 
-          echo "VYRO APK generated successfully"
           ls -lh VYRO.apk SHA256.txt
-          cat SHA256.txt
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
