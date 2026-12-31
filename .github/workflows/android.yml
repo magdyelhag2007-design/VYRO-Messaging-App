@@ -36,23 +36,22 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
-
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Check Android project
         run: |
+          set -euo pipefail
           test -f gradlew
           test -f app/build.gradle.kts -o -f app/build.gradle
           chmod +x ./gradlew
@@ -82,7 +81,6 @@ jobs:
           sha256sum VYRO.apk > SHA256.txt
 
           ls -lh VYRO.apk SHA256.txt
-          cat SHA256.txt
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
